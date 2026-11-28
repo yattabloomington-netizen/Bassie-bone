@@ -1,0 +1,76 @@
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local VIM = game:GetService("VirtualInputManager")
+
+local player = Players.LocalPlayer
+
+-- EDIT THIS: your Bassie Bone macro steps
+-- {key, hold time, wait after}
+local MACRO = {
+    {Enum.KeyCode.One, 0.05, 0.2},
+    {Enum.KeyCode.E,   0.05, 0.3},
+    {Enum.KeyCode.Q,   0.05, 0.1},
+}
+
+local running = false
+local function runMacro()
+    if running then return end
+    running = true
+    for _, step in ipairs(MACRO) do
+        VIM:SendKeyEvent(true, step[1], false, game)
+        task.wait(step[2])
+        VIM:SendKeyEvent(false, step[1], false, game)
+        task.wait(step[3])
+    end
+    running = false
+end
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "BassieMacroGui"
+gui.ResetOnSpawn = false
+gui.Parent = (gethui and gethui()) or player:WaitForChild("PlayerGui")
+
+local btn = Instance.new("TextButton")
+btn.Size = UDim2.fromOffset(110, 45)
+btn.Position = UDim2.new(0.5, -55, 0.7, 0)
+btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+btn.TextColor3 = Color3.new(1, 1, 1)
+btn.Text = "Bassie Bone"
+btn.Font = Enum.Font.GothamBold
+btn.TextSize = 14
+btn.AutoButtonColor = true
+btn.Parent = gui
+Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+
+-- Dragging (mouse + touch), tap = run macro
+local dragging, dragStart, startPos, moved = false, nil, nil, false
+
+btn.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragging, moved = true, false
+        dragStart = input.Position
+        startPos = btn.Position
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        if delta.Magnitude > 6 then moved = true end
+        btn.Position = UDim2.new(
+            startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch) then
+        dragging = false
+        if not moved then task.spawn(runMacro) end
+    end
+end)
